@@ -1,0 +1,55 @@
+<section>
+    <p>SISTEMA DE RESERVAS DE SALAS</p>
+
+    <h2>Crear cuenta</h2>
+
+    <p>
+        Registrate para crear y administrar reservas
+        de salas de estudio.
+    </p>
+
+    <% if (errores && errores.length> 0) { %>
+        <div class="alerta" role="alert">
+            <h3>Hay errores en el formulario</h3>
+
+            <ul>
+                <% errores.forEach((error)=> { %>
+                    <li>
+                        <%= error %>
+                    </li>
+                    <% }) %>
+            </ul>
+        </div>
+        <% } %>
+
+            <form class="formulario" action="/auth/registro" method="POST">
+                <div class="formulario-grupo">
+                    <label for="email">Correo electrónico</label>
+
+                    <input type="email" id="email" name="email" value="<%= valores.email || '' %>" autocomplete="email"
+                        required>
+                </div>
+
+                <div class="formulario-grupo">
+                    <label for="clave">Contraseña</label>
+
+                    <input type="password" id="clave" name="clave" minlength="12" autocomplete="new-password" required>
+
+                    <small>La contraseña debe tener al menos 12 caracteres y no superar los 72 bytes.</small>
+                </div>
+
+                <button type="submit" class="boton">
+                    Crear cuenta
+                </button>
+            </form>
+
+            <div class="botones">
+                <a href="/auth/login" class="boton boton-secundario">
+                    Ya tengo una cuenta
+                </a>
+
+                <a href="/" class="boton boton-secundario">
+                    Volver al inicio
+                </a>
+            </div>
+</section>
