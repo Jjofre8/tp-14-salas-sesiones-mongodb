@@ -1,124 +1,113 @@
-# TP 13 - Buscar y consultar reservas desde la web y la API
+# TP 14 - Reservas con autenticación y sesiones
 
 **Módulo 3 - Desarrollo Back-end con Node.js**
 
 **UNCA - Universidad Nacional de Catamarca**
 
-**Proyecto:** `tp-13-salas-consultas-web-mongodb`
-
 **Alumno:** Julián Zalazar Jofre
 
 ## 1. Introducción
 
-Este trabajo práctico continúa el desarrollo realizado
-en el TP12, incorporando la búsqueda, el filtrado,
-el ordenamiento y la paginación de reservas de salas
-de estudio desde la interfaz web y la API REST.
+Este trabajo práctico continúa el desarrollo del TP13,
+incorporando registro de usuarios, autenticación,
+inicio y cierre de sesión y protección de las operaciones
+de escritura de reservas.
 
-Ambas interfaces utilizan los mismos criterios de
-validación y el mismo servicio de búsqueda.
+Se mantienen las funcionalidades anteriores de creación,
+lectura, edición, modificación parcial, eliminación,
+búsqueda, filtrado, ordenamiento y paginación.
 
-Se mantienen las operaciones de creación, lectura,
-edición completa, modificación parcial y eliminación
-desarrolladas en las unidades anteriores.
+Las consultas de reservas permanecen públicas.
 
-## 2. Objetivos
-
-- Buscar reservas por fragmentos del nombre del estudiante.
-- Filtrar reservas por sala.
-- Ordenar los resultados mediante criterios permitidos.
-- Incorporar paginación desde la web y la API.
-- Compartir criterios y servicios entre ambas interfaces.
-- Conservar los criterios al cambiar de página.
-- Proteger los caracteres especiales de las búsquedas.
-- Validar los parámetros recibidos mediante la URL.
-- Mantener las funcionalidades de las unidades anteriores.
-
-## 3. Tecnologías utilizadas
+## 2. Tecnologías utilizadas
 
 - Node.js.
-- Express 5.
+- Express.
 - MongoDB Atlas Free.
-- Mongoose 9.
+- Mongoose.
 - EJS.
-- express-ejs-layouts.
+- HTML y CSS.
 - Morgan.
+- bcryptjs 3.0.3.
+- express-session 1.18.2.
+- connect-mongo 5.1.0.
 - ESLint.
 - Prettier.
-- Postman.
-- HTML y CSS.
 
 El proyecto utiliza CommonJS.
 
-No se incorporaron nuevas dependencias respecto
-del trabajo práctico anterior.
+## 3. Instalación
 
-## 4. Configuración de MongoDB Atlas
-
-| Elemento | Valor |
-| --- | --- |
-| Base de datos | reservas_salas_u13 |
-| Colección | reservas |
-| Puerto | 3000 |
-| Variable de conexión | MONGODB_URI |
-
-Se utiliza una base de datos independiente de las
-entregas anteriores.
-
-Se conserva la configuración DNS utilizada desde
-la Unidad 7.
-
-### Variables de entorno
-
-Crear un archivo privado .env a partir de .env.example.
-
-```dotenv
-PORT=3000
-NODE_ENV=development
-MONGODB_URI=mongodb+srv://USUARIO:CLAVE@HOST/reservas_salas_u13?retryWrites=true&w=majority
-```
-
-Reemplazar los marcadores por los valores correspondientes
-a MongoDB Atlas.
-
-La dirección IP utilizada debe estar autorizada en
-MongoDB Atlas.
-
-El archivo .env privado no debe publicarse en GitHub.
-
-## 5. Instalación y ejecución
-
-Clonar el repositorio de entrega:
+Clonar el repositorio:
 
 ```powershell
-git clone https://github.com/Jjofre8/tp-13-salas-consultas-web-mongodb.git
+git clone https://github.com/Jjofre8/tp-14-salas-sesiones-mongodb.git
 ```
 
-Ingresar a la carpeta:
+Ingresar al proyecto:
 
 ```powershell
-cd tp-13-salas-consultas-web-mongodb
+cd tp-14-salas-sesiones-mongodb
 ```
 
 Instalar las dependencias:
 
 ```powershell
-npm.cmd ci
+npm ci
 ```
 
-Crear el archivo de configuración:
+Crear el archivo privado de configuración:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Completar las credenciales correspondientes.
+## 4. Variables de entorno
 
-Verificar la calidad del código:
+El archivo .env.example contiene los siguientes marcadores:
+
+```dotenv
+PORT=3000
+NODE_ENV=development
+MONGODB_URI=mongodb+srv://USUARIO:CLAVE@HOST/reservas_salas_u14?retryWrites=true&w=majority
+SESSION_SECRET=
+```
+
+Completar las credenciales de MongoDB Atlas en el archivo
+.env privado.
+
+Generar el secreto de sesión:
 
 ```powershell
-npm.cmd run check
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
+
+Guardar el resultado en SESSION_SECRET.
+
+El secreto debe permanecer estable entre reinicios para
+permitir la recuperación de las sesiones existentes.
+
+No publicar el archivo .env ni las credenciales.
+
+## 5. Configuración de MongoDB
+
+| Elemento | Valor |
+| --- | --- |
+| Base de datos | reservas_salas_u14 |
+| Colección de reservas | reservas |
+| Colección de usuarios | usuarios |
+| Colección de sesiones | sesiones |
+| Puerto | 3000 |
+
+Se conserva la solución DNS de las unidades anteriores.
+
+El almacén de sesiones utiliza el cliente de MongoDB
+ya conectado mediante Mongoose.
+
+No se utiliza MemoryStore ni se crea una segunda
+conexión mediante una URI duplicada.
+
+## 6. Ejecución
 
 Comprobar la conexión:
 
@@ -126,371 +115,256 @@ Comprobar la conexión:
 node --env-file=.env scripts/comprobar-conexion.js
 ```
 
+Verificar el código:
+
+```powershell
+npm run check
+```
+
 Iniciar el servidor:
 
 ```powershell
-node --env-file=.env src/index.js
-```
-
-También puede utilizarse:
-
-```powershell
-npm.cmd start
+npm start
 ```
 
 Dirección principal:
 
 <http://localhost:3000>
 
-Listado de reservas:
-
-<http://localhost:3000/reservas>
-
-Nueva consulta API:
-
-<http://localhost:3000/api/reservas/consulta>
-
-## 6. Organización del proyecto
+## 7. Organización del proyecto
 
 ```text
-tp-13-salas-consultas-web-mongodb/
-├── src/
-│   ├── config/
-│   │   ├── base-datos.js
-│   │   └── entorno.js
-│   ├── controladores/
-│   │   ├── reservas.js
-│   │   └── reservas-api.js
-│   ├── middleware/
-│   │   ├── reservas.js
-│   │   └── solicitudes.js
-│   ├── modelos/
-│   │   └── reserva.js
-│   ├── rutas/
-│   │   ├── reservas.js
-│   │   └── reservas-api.js
-│   ├── servicios/
-│   │   ├── criterios-reservas.js
-│   │   └── reservas.js
-│   ├── app.js
-│   └── index.js
-├── scripts/
-│   ├── comprobar-conexion.js
-│   ├── crear-reserva.js
-│   └── listar-reservas.js
-├── views/
-│   ├── layouts/
-│   │   └── main.ejs
-│   ├── reservas/
-│   │   ├── nueva.ejs
-│   │   ├── lista.ejs
-│   │   ├── detalle.ejs
-│   │   ├── editar.ejs
-│   │   ├── estado.ejs
-│   │   └── eliminar.ejs
-│   ├── inicio.ejs
-│   └── no-encontrado.ejs
-├── public/
-│   ├── css/
-│   │   └── estilos.css
-│   └── img/
-├── .env.example
-├── .gitignore
-├── .prettierrc
-├── eslint.config.js
-├── package.json
-├── package-lock.json
-└── README.md
+src/
+├── config/
+│   ├── base-datos.js
+│   ├── entorno.js
+│   └── sesion.js
+├── controladores/
+│   ├── auth.js
+│   ├── reservas.js
+│   └── reservas-api.js
+├── middleware/
+│   ├── autenticacion.js
+│   ├── reservas.js
+│   └── solicitudes.js
+├── modelos/
+│   ├── reserva.js
+│   └── usuario.js
+├── rutas/
+│   ├── auth.js
+│   ├── reservas.js
+│   └── reservas-api.js
+├── servicios/
+│   ├── criterios-reservas.js
+│   ├── reservas.js
+│   └── usuarios.js
+├── app.js
+└── index.js
+
+views/
+├── auth/
+│   ├── registro.ejs
+│   ├── registrado.ejs
+│   └── login.ejs
+├── layouts/
+├── reservas/
+├── inicio.ejs
+└── no-encontrado.ejs
+
+public/
+scripts/
 ```
 
-Se mantiene la separación entre rutas, controladores,
-middlewares, servicios y modelos.
+Se conserva la separación entre rutas, controladores,
+servicios, middlewares, modelos y vistas.
 
-La validación de criterios se encuentra centralizada
-en criterios-reservas.js.
+## 8. Modelo de usuarios
 
-Las consultas a MongoDB se realizan desde el servicio
-de reservas.
+| Campo | Descripción |
+| --- | --- |
+| id | Identificador generado por MongoDB |
+| email | Correo obligatorio y único |
+| claveHash | Hash de la contraseña |
 
-## 7. Modelo de reservas
+El correo electrónico se normaliza mediante trim
+y conversión a minúsculas.
 
-| Campo | Tipo | Validación |
+La contraseña debe tener al menos 12 caracteres
+y no superar los 72 bytes.
+
+La contraseña original no se almacena en MongoDB.
+
+Se utiliza bcryptjs para generar el hash con un
+factor de costo de 12.
+
+El campo claveHash permanece oculto en las consultas
+normales del modelo.
+
+El índice único del correo se prepara antes de
+iniciar el servidor.
+
+## 9. Registro de usuarios
+
+La aplicación permite registrar cuentas desde
+la interfaz web y la API.
+
+El servicio de usuarios es compartido por
+ambas interfaces.
+
+Respuestas:
+
+- HTTP 201: registro correcto.
+- HTTP 400: datos inválidos.
+- HTTP 409: correo registrado anteriormente.
+
+El registro de una cuenta no inicia sesión
+automáticamente.
+
+La respuesta pública contiene únicamente el
+identificador y el correo del usuario.
+
+## 10. Inicio de sesión
+
+El servicio busca al usuario mediante su correo
+electrónico y recupera el hash almacenado.
+
+Se utiliza bcrypt.compare para verificar
+la contraseña ingresada.
+
+Cuando las credenciales son correctas:
+
+1. Se regenera el identificador de sesión.
+2. Se almacena el usuario público en la sesión.
+3. Se guarda la sesión en MongoDB.
+4. Se responde al cliente.
+
+Las credenciales incorrectas generan HTTP 401
+con un mensaje genérico.
+
+Los datos con formato inválido generan HTTP 400.
+
+## 11. Configuración de sesiones
+
+| Propiedad | Valor |
+| --- | --- |
+| Nombre de cookie | reservas.sid |
+| HttpOnly | true |
+| SameSite | lax |
+| Secure | true en producción |
+| Duración | Una hora |
+| Almacenamiento | MongoDB |
+| Colección | sesiones |
+
+En desarrollo local se utiliza HTTP con
+NODE_ENV=development.
+
+La sesión puede mantenerse después de reiniciar
+Node.js si conserva su vigencia, el secreto y
+la conexión a la misma base de datos.
+
+## 12. Cierre de sesión
+
+El cierre de sesión se realiza mediante POST.
+
+Se destruye la sesión almacenada en el servidor
+y se elimina la cookie del navegador o cliente.
+
+La cuenta del usuario permanece registrada.
+
+La API responde HTTP 204 sin cuerpo.
+
+La interfaz web redirige al formulario de ingreso.
+
+## 13. Protección de rutas
+
+El middleware exigirSesion verifica la existencia
+de un usuario autenticado antes de permitir
+operaciones de escritura.
+
+En la API, una solicitud sin sesión devuelve
+HTTP 401 en formato JSON.
+
+En la web, una solicitud protegida sin sesión
+redirige mediante HTTP 303 a /auth/login.
+
+La autenticación se comprueba antes de ejecutar
+las validaciones de reservas y sus controladores.
+
+Las consultas de reservas permanecen públicas.
+
+En esta unidad cualquier usuario autenticado
+puede realizar operaciones de escritura.
+
+## 14. Rutas de autenticación web
+
+| Método | Ruta | Funcionalidad |
 | --- | --- | --- |
-| estudiante | String | Obligatorio |
-| email | String | Obligatorio, contiene @ |
-| sala | String | Sala permitida |
-| fecha | String | Obligatorio |
-| turno | String | Turno permitido |
-| personas | Number | Entero entre 1 y 6 |
-| estado | String | pendiente o confirmada |
+| GET | /auth/registro | Formulario de registro |
+| POST | /auth/registro | Registrar usuario |
+| GET | /auth/login | Formulario de ingreso |
+| POST | /auth/login | Iniciar sesión |
+| POST | /auth/salir | Cerrar sesión |
 
-### Salas permitidas para escrituras
+## 15. Rutas de autenticación API
 
-- Sala Norte.
-- Sala Sur.
-- Sala Multimedia.
+| Método | Ruta | Funcionalidad |
+| --- | --- | --- |
+| POST | /api/auth/registro | Registrar usuario |
+| POST | /api/auth/login | Iniciar sesión |
+| GET | /api/auth/sesion | Consultar usuario autenticado |
+| POST | /api/auth/salir | Cerrar sesión |
 
-### Turnos permitidos
+## 16. Rutas web de reservas
 
-- Mañana.
-- Tarde.
-- Noche.
+| Método | Ruta | Acceso |
+| --- | --- | --- |
+| GET | / | Público |
+| GET | /reservas | Público |
+| GET | /reservas/:id | Público |
+| GET | /reservas/nueva | Autenticado |
+| POST | /reservas | Autenticado |
+| GET | /reservas/:id/editar | Autenticado |
+| POST | /reservas/:id/editar | Autenticado |
+| GET | /reservas/:id/estado | Autenticado |
+| POST | /reservas/:id/estado | Autenticado |
+| GET | /reservas/:id/eliminar | Autenticado |
+| POST | /reservas/:id/eliminar | Autenticado |
+| GET | /estado | Público |
 
-### Estados permitidos
+## 17. Rutas API de reservas
 
-- pendiente.
-- confirmada.
+| Método | Ruta | Acceso |
+| --- | --- | --- |
+| GET | /api/reservas | Público |
+| GET | /api/reservas/consulta | Público |
+| GET | /api/reservas/:id | Público |
+| POST | /api/reservas | Autenticado |
+| PUT | /api/reservas/:id | Autenticado |
+| PATCH | /api/reservas/:id | Autenticado |
+| DELETE | /api/reservas/:id | Autenticado |
 
-Las nuevas reservas tienen estado pendiente.
+La ruta /consulta se mantiene antes de /:id.
 
-MongoDB genera automáticamente el identificador _id,
-representado como id en las respuestas públicas.
+## 18. Continuidad de las consultas
 
-## 8. Criterios de consulta
-
-La función leerCriterios centraliza la validación
-de los parámetros utilizados por la web y la API.
+Se conservan los criterios implementados en el TP13.
 
 | Parámetro | Regla | Predeterminado |
 | --- | --- | --- |
-| q | Fragmento literal, máximo 60 caracteres | Vacío |
+| q | Búsqueda literal, máximo 60 caracteres | Vacío |
 | sala | Igualdad exacta, máximo 80 caracteres | Vacío |
 | orden | estudiante, personas-asc o personas-desc | estudiante |
 | pagina | Entero entre 1 y 1000 | 1 |
 | limite | Entero entre 1 y 20 | 2 |
 
-Los parámetros q y sala se procesan mediante trim.
+La búsqueda ignora mayúsculas y minúsculas,
+pero conserva las diferencias de tildes.
 
-Cuando q está vacío, no se aplica una restricción
-por nombre del estudiante.
+Los caracteres especiales se interpretan como
+texto literal.
 
-Cuando sala está vacía, se consultan todas las salas.
-
-Un orden vacío se considera inválido.
-
-Se rechazan:
-
-- Parámetros repetidos.
-- Parámetros desconocidos.
-- Valores no textuales.
-- Páginas fuera del intervalo permitido.
-- Límites fuera del intervalo permitido.
-- Valores decimales en pagina y limite.
-- Ordenamientos no permitidos.
-- Textos que superan las longitudes máximas.
-- Claves que intentan introducir operadores MongoDB.
-
-Las entradas inválidas generan HTTP 400.
-
-## 9. Búsqueda y filtro
-
-La búsqueda por estudiante permite encontrar
-reservas utilizando una parte del nombre.
-
-Por ejemplo:
-
-```text
-q=ana
-```
-
-Puede encontrar Ana Alba, Ana Berta, Ana Clara
-y Ana Diana.
-
-La búsqueda ignora diferencias entre mayúsculas
-y minúsculas, pero no elimina las tildes.
-
-El filtro por sala utiliza igualdad exacta.
-
-Por ejemplo:
-
-```text
-sala=Sala Norte
-```
-
-Solo devuelve reservas pertenecientes a esa sala.
-
-Los dos criterios pueden utilizarse simultáneamente.
-
-```text
-q=ana&sala=Sala Norte
-```
-
-En ese caso, se deben cumplir ambas condiciones.
-
-Una sala inexistente no constituye una entrada
-inválida para una consulta.
-
-Devuelve HTTP 200 con cero coincidencias.
-
-## 10. Protección de caracteres especiales
-
-La búsqueda se realiza mediante una expresión regular
-construida dentro del servicio.
-
-Antes de utilizar el fragmento recibido, se aplica
-la función escaparExpresionRegular.
-
-```javascript
-function escaparExpresionRegular(texto) {
-  return texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-```
-
-Esto permite buscar caracteres especiales como texto
-literal sin alterar el significado de la consulta.
-
-Ejemplos:
-
-- A+B busca el texto A+B.
-- [ busca un corchete literal.
-- .* busca un punto seguido de un asterisco.
-
-Los parámetros recibidos desde la URL no se envían
-directamente a MongoDB.
-
-El filtro se construye utilizando exclusivamente
-los campos y criterios admitidos.
-
-## 11. Servicio compartido de búsqueda
-
-Se incorpora la función buscar al servicio existente.
-
-El controlador web y el controlador API utilizan:
-
-```javascript
-const criterios = leerCriterios(req.query);
-const resultado = await servicio.buscar(criterios);
-```
-
-La operación construye el filtro, establece el orden,
-cuenta las coincidencias y obtiene los documentos
-correspondientes a la página solicitada.
-
-Se utilizan las operaciones:
-
-- countDocuments.
-- find.
-- select.
-- sort.
-- skip.
-- limit.
-- lean.
-
-No se realizan solicitudes HTTP internas desde
-la aplicación web hacia su propia API.
-
-Se conserva la función consultar utilizada por
-GET /api/reservas en las unidades anteriores.
-
-## 12. Ordenamiento
-
-Los criterios recibidos se traducen a campos
-conocidos del modelo.
-
-| Criterio | Orden MongoDB |
-| --- | --- |
-| estudiante | estudiante ascendente, _id ascendente |
-| personas-asc | personas ascendente, _id ascendente |
-| personas-desc | personas descendente, _id ascendente |
-
-El identificador se utiliza como criterio de
-desempate para mantener un orden estable.
-
-El usuario no puede seleccionar campos arbitrarios
-de MongoDB mediante la URL.
-
-## 13. Paginación
-
-El salto de documentos se calcula mediante:
-
-```javascript
-const salto = (pagina - 1) * limite;
-```
-
-El total de coincidencias se obtiene utilizando
-el mismo filtro de la búsqueda.
-
-```javascript
-const total = await Reserva.countDocuments(filtro);
-```
-
-La cantidad de páginas se calcula mediante:
-
-```javascript
-const paginas = Math.ceil(total / limite);
-```
-
-El resultado final tiene la estructura:
-
-```javascript
-return {
-  datos: reservas.map(convertirReserva),
-  pagina,
-  limite,
-  total,
-  paginas: Math.ceil(total / limite),
-};
-```
-
-El campo datos contiene únicamente los documentos
-de la página solicitada.
-
-El campo total representa todas las coincidencias,
-no solamente los documentos de la página actual.
-
-## 14. Interfaz web
-
-La ruta GET /reservas incorpora un formulario
-de búsqueda mediante el método GET.
-
-El formulario permite seleccionar:
-
-- Fragmento del nombre del estudiante.
-- Sala.
-- Ordenamiento.
-- Cantidad de resultados por página.
-
-También presenta los botones Buscar y Limpiar.
-
-Se utiliza datalist para ofrecer sugerencias de salas
-sin impedir la consulta de otros valores textuales.
-
-El formulario conserva los criterios válidos recibidos.
-
-El parámetro pagina no se incluye en el formulario,
-por lo que una nueva búsqueda comienza en la página 1.
-
-El enlace Limpiar regresa a /reservas sin parámetros.
-
-## 15. Navegación entre páginas
-
-Los enlaces se construyen mediante URLSearchParams.
-
-```javascript
-const parametros = new URLSearchParams({
-  q: criterios.q,
-  sala: criterios.sala,
-  orden: criterios.orden,
-  pagina: String(pagina),
-  limite: String(criterios.limite),
-});
-```
-
-Al cambiar de página se conservan:
-
-- q.
-- sala.
-- orden.
-- limite.
-
-Anterior y Siguiente se muestran cuando corresponde.
-
-La interfaz informa la cantidad total de coincidencias,
-los documentos mostrados y la página actual.
-
-## 16. Consultas sin resultados
-
-Cuando no existen coincidencias, el resultado tiene:
+La respuesta de /api/reservas/consulta mantiene
+la siguiente estructura:
 
 ```json
 {
@@ -502,542 +376,252 @@ Cuando no existen coincidencias, el resultado tiene:
 }
 ```
 
-La API responde HTTP 200.
+El listado anterior y el detalle individual
+conservan sus contratos.
 
-La web muestra el mensaje:
+## 19. Navegación web
 
-No hay coincidencias.
+La vista principal comparte el usuario de
+la sesión mediante res.locals.
 
-Los criterios permanecen visibles y se ofrece
-la posibilidad de limpiar la búsqueda.
+Cuando existe una sesión activa se muestra
+el correo electrónico y las opciones para:
 
-## 17. Páginas fuera de resultados
+- Crear reservas.
+- Editar reservas.
+- Cambiar estados.
+- Eliminar reservas.
+- Cerrar sesión.
 
-Una página válida puede superar la cantidad de
-páginas disponibles.
+Cuando no existe una sesión activa se muestran
+las opciones de registro e inicio de sesión.
 
-Por ejemplo, si existen tres coincidencias y el
-límite es dos, solicitar la página tres devuelve:
+Ocultar botones no reemplaza la protección
+real mediante middleware.
+
+## 20. Pruebas reproducibles de autenticación
+
+Utilizar Postman o PowerShell con el servidor
+ejecutándose en <http://localhost:3000>.
+
+En Postman utilizar Authorization: No Auth.
+
+Para registrar una cuenta de prueba enviar:
+
+```http
+POST /api/auth/registro
+Content-Type: application/json
+```
 
 ```json
 {
-  "datos": [],
-  "pagina": 3,
-  "limite": 2,
-  "total": 3,
-  "paginas": 2
+  "email": "estudiante@example.com",
+  "clave": "Aula-14-clave-demo"
 }
 ```
 
-La API responde HTTP 200.
+Estas credenciales son exclusivamente ilustrativas.
 
-La interfaz informa que la página está fuera de
-resultados y ofrece regresar a la primera página
-conservando los criterios.
+Resultado esperado: HTTP 201.
 
-No se muestra una numeración incorrecta como
-Página 3 de 2.
+Repetir el registro para comprobar HTTP 409.
 
-## 18. Rutas web
-
-| Método | Ruta | Funcionalidad |
-| --- | --- | --- |
-| GET | / | Página principal |
-| GET | /reservas | Búsqueda y listado paginado |
-| GET | /reservas/nueva | Formulario de creación |
-| POST | /reservas | Crear reserva |
-| GET | /reservas/:id | Detalle |
-| GET | /reservas/:id/editar | Formulario de edición |
-| POST | /reservas/:id/editar | Guardar edición |
-| GET | /reservas/:id/estado | Formulario de estado |
-| POST | /reservas/:id/estado | Cambiar estado |
-| GET | /reservas/:id/eliminar | Confirmación |
-| POST | /reservas/:id/eliminar | Eliminar reserva |
-| GET | /estado | Estado del servidor |
-
-Se mantienen las acciones de alta, detalle, edición,
-cambio de estado y eliminación.
-
-## 19. API REST
-
-| Método | Ruta | Funcionalidad |
-| --- | --- | --- |
-| GET | /api/reservas | Listado anterior |
-| GET | /api/reservas/consulta | Nueva búsqueda compartida |
-| GET | /api/reservas/:id | Consulta individual |
-| POST | /api/reservas | Creación |
-| PUT | /api/reservas/:id | Reemplazo completo |
-| PATCH | /api/reservas/:id | Modificación parcial |
-| DELETE | /api/reservas/:id | Eliminación física |
-
-La ruta /consulta se registra antes de /:id para
-evitar que Express interprete consulta como
-un identificador de reserva.
-
-## 20. Compatibilidad con la API anterior
-
-| Característica | /api/reservas | /api/reservas/consulta |
-| --- | --- | --- |
-| Búsqueda por nombre | No | Sí |
-| Filtro por sala | Sí | Sí |
-| Ordenamiento | Sí | Sí |
-| Paginación | Sí | Sí |
-| Sala vacía | HTTP 400 | Todas las salas |
-| Servicio | consultar | buscar |
-| Respuesta | Objeto JSON | Objeto JSON |
-
-El listado anterior conserva su contrato.
-
-El detalle individual y las operaciones de escritura
-no fueron reemplazados.
-
-## 21. Códigos HTTP
-
-| Situación | Código |
-| --- | --- |
-| Consulta válida | 200 |
-| Consulta sin coincidencias | 200 |
-| Página fuera de resultados | 200 |
-| Creación mediante API | 201 |
-| Eliminación mediante API | 204 |
-| Creación mediante formulario | 302 |
-| Edición web correcta | 303 |
-| Cambio de estado correcto | 303 |
-| Eliminación web correcta | 303 |
-| Criterios inválidos | 400 |
-| Identificador inválido | 400 |
-| Reserva inexistente | 404 |
-| Error interno | 500 |
-
-Los errores de la interfaz web se presentan mediante
-una página HTML.
-
-Los errores de la API se devuelven en formato JSON.
-
-Se conserva el manejador general de errores del TP12.
-
-## 22. Datos de práctica
-
-La consigna propone seis reservas ficticias:
-
-| Estudiante | Email | Sala | Personas |
-| --- | --- | --- | --- |
-| Ana Alba | <ana.alba@example.com> | Sala Norte | 1 |
-| Ana Berta | <ana.berta@example.com> | Sala Norte | 2 |
-| Ana Clara | <ana.clara@example.com> | Sala Norte | 3 |
-| Ana Diana | <ana.diana@example.com> | Sala Sur | 4 |
-| Bruno Ejemplo | <bruno@example.com> | Sala Norte | 2 |
-| Carla (A+B) | <carla@example.com> | Sala Sur | 1 |
-
-Datos comunes:
-
-- Fecha ilustrativa: 2026-11-18.
-- Turno: Mañana.
-- Estado inicial: pendiente.
-
-No duplicar registros existentes ni vaciar
-la colección para ejecutar las pruebas.
-
-Los resultados esperados de la siguiente sección
-presuponen que se encuentran cargadas las seis reservas.
-
-## 23. Pruebas reproducibles
-
-Utilizar Postman con una colección denominada:
-
-TP 13 - Reservas.
-
-Método GET.
-
-URL:
-
-<http://localhost:3000/api/reservas/consulta>
-
-Seleccionar Body none y utilizar la pestaña Params
-para ingresar los criterios.
-
-No enviar los parámetros mediante raw JSON.
-
-### Prueba 1 - Consulta predeterminada
+Iniciar sesión mediante:
 
 ```http
-GET /api/reservas/consulta
+POST /api/auth/login
+Content-Type: application/json
 ```
 
-Resultado esperado con los seis registros:
+Utilizar el mismo cuerpo JSON del registro.
 
-- HTTP 200.
-- total: 6.
-- pagina: 1.
-- limite: 2.
-- paginas: 3.
-- Dos documentos en datos.
+Resultado esperado: HTTP 200 y cookie reservas.sid.
 
-Ruta web equivalente:
-
-<http://localhost:3000/reservas>
-
-### Prueba 2 - Búsqueda por estudiante
+Consultar la sesión:
 
 ```http
-GET /api/reservas/consulta?q=ana
+GET /api/auth/sesion
 ```
 
-Resultado esperado:
+Resultado esperado: HTTP 200 con id y email.
 
-- HTTP 200.
-- total: 4.
-- paginas: 2.
-
-Agregar el filtro de sala:
+Cerrar sesión:
 
 ```http
-GET /api/reservas/consulta?q=ana&sala=Sala%20Norte
+POST /api/auth/salir
 ```
 
-Resultado esperado:
+Resultado esperado: HTTP 204.
 
-- total: 3.
-- paginas: 2.
+Consultar nuevamente la sesión.
 
-### Prueba 3 - Ordenamiento y paginación
+Resultado esperado: HTTP 401.
+
+## 21. Pruebas de protección de escrituras
+
+Sin una sesión activa, intentar:
 
 ```http
-GET /api/reservas/consulta?q=ana&sala=Sala%20Norte&orden=personas-asc&pagina=1&limite=2
+POST /api/reservas
+PUT /api/reservas/ID_REAL
+PATCH /api/reservas/ID_REAL
+DELETE /api/reservas/ID_REAL
 ```
 
-Resultado esperado:
+Resultado esperado: HTTP 401 en todos los casos,
+sin modificar los documentos.
 
-- total: 3.
-- paginas: 2.
-- Ana Alba, personas: 1.
-- Ana Berta, personas: 2.
-
-Cambiar pagina a 2.
-
-Resultado esperado:
-
-- Ana Clara, personas: 3.
-- total: 3.
-- paginas: 2.
-
-Comparar los identificadores con las páginas web
-equivalentes.
-
-### Prueba 4 - Conservación de criterios
-
-Abrir:
+Desde el navegador intentar acceder a:
 
 ```text
-/reservas?q=ana&sala=Sala%20Norte&orden=personas-asc&pagina=1&limite=2
+/reservas/nueva
+/reservas/ID_REAL/editar
+/reservas/ID_REAL/estado
+/reservas/ID_REAL/eliminar
 ```
 
-Presionar Siguiente.
+Resultado esperado: redirección al inicio de sesión.
 
-Comprobar que la URL conserva q, sala, orden y limite.
+Las consultas públicas deben continuar funcionando.
 
-Modificar la búsqueda y presionar Buscar.
+## 22. Prueba de persistencia de sesión
 
-La nueva consulta debe comenzar en la página 1.
+1. Registrar un usuario e iniciar sesión.
+2. Comprobar que aparece su correo electrónico.
+3. Detener el servidor con Ctrl+C.
+4. Iniciar nuevamente con npm start.
+5. Actualizar la página del navegador.
+6. Comprobar que la sesión permanece activa.
+7. Cerrar sesión y verificar que deja de estar disponible.
 
-Presionar Limpiar para volver a los valores
-predeterminados.
+La prueba debe realizarse con el mismo secreto
+y la misma base de datos.
 
-### Prueba 5 - Caracteres especiales
+## 23. Registro de comprobaciones
 
-```http
-GET /api/reservas/consulta?q=A%2BB
-```
+Fecha de comprobaciones: 17/12/2026.
 
-Resultado esperado:
+| Prueba | Resultado esperado | Resultado observado |
+| --- | --- | --- |
+| Conexión a MongoDB | Servidor iniciado | Correcto |
+| Registro web | Cuenta registrada | Correcto |
+| Login web | Sesión activa | Correcto |
+| Login API | 200 y usuario público | Correcto |
+| Credenciales incorrectas | Rechazo 401 | Correcto |
+| Consulta de sesión API | Mismo usuario | Correcto |
+| Consulta sin sesión | Rechazo 401 | Correcto |
+| Reinicio del servidor | Sesión persistente | Correcto |
+| Logout API | 204 | Funcionamiento informado correcto |
+| Escrituras sin sesión | Rechazo 401 o redirección 303 | Funcionamiento informado correcto |
+| CRUD autenticado | Operaciones permitidas | Funcionamiento informado correcto |
+| Consultas públicas | Acceso sin sesión | Funcionamiento informado correcto |
 
-- HTTP 200.
-- total: 1.
-- Carla (A+B).
+Las comprobaciones fueron realizadas localmente.
 
-Probar también:
+Los resultados informados de forma general no incluyen
+un registro individual de cada respuesta HTTP.
 
-```http
-GET /api/reservas/consulta?q=%5B
-```
+No se publican contraseñas, hashes, cookies ni
+datos personales utilizados durante las pruebas.
 
-```http
-GET /api/reservas/consulta?q=.%2A
-```
+## 24. Preguntas de la consigna
 
-Resultado esperado:
+### ¿Qué se guarda en usuarios y en sesiones?
 
-- HTTP 200.
-- total: 0.
-- Sin errores de expresión regular.
+En usuarios se guarda el correo electrónico y el
+hash de la contraseña.
 
-### Prueba 6 - Sin coincidencias
+En sesiones se almacena la información necesaria
+para recuperar la sesión activa, incluido el
+identificador y correo del usuario autenticado.
 
-```http
-GET /api/reservas/consulta?q=ZZZsincoincidencias
-```
+### ¿Por qué no comparamos dos hashes nuevos?
 
-Resultado esperado:
+bcrypt utiliza una sal aleatoria al generar cada hash.
 
-```json
-{
-  "datos": [],
-  "pagina": 1,
-  "limite": 2,
-  "total": 0,
-  "paginas": 0
-}
-```
+Por ese motivo una misma contraseña puede producir
+hashes diferentes.
 
-Ruta web equivalente:
+Se utiliza bcrypt.compare para verificar la contraseña
+contra el hash previamente almacenado.
 
-```text
-/reservas?q=ZZZsincoincidencias
-```
+### ¿Qué envía la cookie?
 
-La interfaz debe mostrar No hay coincidencias
-y conservar los criterios.
+La cookie envía el identificador de sesión firmado.
 
-### Prueba 7 - Página fuera de resultados
+Permite que el servidor recupere la sesión almacenada
+en MongoDB sin enviar la contraseña en cada solicitud.
 
-```http
-GET /api/reservas/consulta?q=ana&sala=Sala%20Norte&pagina=3&limite=2
-```
+### ¿Por qué registrar no inicia sesión?
 
-Resultado esperado:
+El registro crea la cuenta.
 
-```json
-{
-  "datos": [],
-  "pagina": 3,
-  "limite": 2,
-  "total": 3,
-  "paginas": 2
-}
-```
+El inicio de sesión es una operación independiente
+que comprueba las credenciales y genera una sesión.
 
-La ruta web equivalente debe ofrecer regresar
-a la primera página conservando los criterios.
+### ¿Qué se invalida al salir?
 
-### Prueba 8 - Parámetros inválidos
+Se destruye la sesión actual y se elimina su cookie.
 
-Probar individualmente:
+La cuenta permanece registrada y puede volver
+a iniciar sesión posteriormente.
 
-```text
-pagina=0
-pagina=1.5
-limite=21
-orden=inventado
-q=ana&q=bruno
-desconocido=valor
-orden=
-```
+### ¿Por qué el navegador y Postman pueden tener sesiones diferentes?
 
-Resultado esperado:
+Cada cliente administra sus propias cookies.
 
-- HTTP 400 JSON en la API.
-- HTTP 400 HTML en la web.
+Iniciar sesión en el navegador no significa que
+Postman tenga acceso a esa misma sesión.
 
-Volver a una consulta válida para comprobar
-la recuperación del funcionamiento.
+## 25. Calidad del código
 
-### Prueba 9 - Criterios vacíos
-
-```http
-GET /api/reservas/consulta?q=&sala=
-```
-
-Resultado esperado:
-
-HTTP 200 sin restricciones por estudiante ni sala.
-
-```http
-GET /api/reservas/consulta?sala=Inexistente
-```
-
-Resultado esperado:
-
-HTTP 200 con cero coincidencias.
-
-### Prueba 10 - Continuidad del CRUD
-
-Comprobar las rutas heredadas:
-
-```http
-GET /api/reservas
-GET /api/reservas/ID_REAL
-```
-
-Crear una reserva adicional ficticia.
-
-Comprobar:
-
-- Creación desde el formulario.
-- Consulta individual.
-- Edición completa.
-- Cambio parcial de estado.
-- Eliminación con confirmación.
-- Consulta posterior a la eliminación.
-
-Realizar estas operaciones sobre el registro adicional
-para conservar los seis datos principales de consulta.
-
-### Prueba 11 - Persistencia
-
-Registrar el resultado de una consulta.
-
-Detener el servidor con Ctrl+C.
-
-Iniciar nuevamente:
+Aplicar formato:
 
 ```powershell
-npm.cmd start
+npm run format
 ```
 
-Repetir la consulta utilizando los mismos criterios.
-
-Resultado esperado:
-
-Los documentos conservan sus identificadores y datos
-almacenados en MongoDB Atlas.
-
-## 24. Registro de funcionamiento
-
-Fecha: 24/11/2026.
-
-Durante el desarrollo se realizaron comprobaciones
-desde el navegador utilizando la nueva interfaz.
-
-| Comprobación | Resultado |
-| --- | --- |
-| Inicio del servidor | Correcto |
-| Conexión a MongoDB Atlas | Correcto al iniciar |
-| Acceso a /reservas | Correcto |
-| Visualización del buscador | Correcto |
-| Visualización de los filtros | Correcto |
-| Límite predeterminado de 2 | Visible |
-| Mensaje sin coincidencias con base vacía | Correcto |
-| Creación de Ana Alba | Correcto |
-| Creación de Ana Diana | Correcto |
-| Funcionamiento básico con dos reservas | Correcto |
-
-Durante la configuración se produjo un error de
-conexión a MongoDB Atlas que no impidió el posterior
-inicio correcto del servidor.
-
-Las pruebas con las seis reservas, los caracteres
-especiales, las respuestas HTTP detalladas,
-la comparación de identificadores y la persistencia
-quedan documentadas como procedimientos reproducibles.
-
-No se registran como ejecutadas las pruebas
-que todavía no fueron comprobadas.
-
-## 25. Continuidad de las unidades anteriores
-
-Se conservan:
-
-- Creación de reservas.
-- Consulta individual.
-- Edición completa mediante PUT y formulario web.
-- Modificación parcial mediante PATCH.
-- Cambio de estado desde la web.
-- Eliminación mediante DELETE.
-- Confirmación de eliminación mediante formulario.
-- Validaciones del modelo.
-- Manejo de errores.
-- Identificación y medición de solicitudes.
-- Endpoint de estado del servidor.
-
-La nueva búsqueda no requiere modificar los
-documentos almacenados.
-
-## 26. Calidad del código
-
-Aplicar formato mediante:
+Comprobar formato y ESLint:
 
 ```powershell
-npm.cmd run format
+npm run check
 ```
 
-Verificar formato:
-
-```powershell
-npm.cmd run format:check
-```
-
-Verificar ESLint:
-
-```powershell
-npm.cmd run lint
-```
-
-Ejecutar ambas comprobaciones:
-
-```powershell
-npm.cmd run check
-```
-
-El proyecto conserva las herramientas utilizadas
-en los trabajos prácticos anteriores.
-
-## 27. Seguridad
+## 26. Seguridad y alcance
 
 No se deben publicar:
 
-- Archivos .env privados.
-- Contraseñas.
-- Cadenas privadas de conexión.
-- Carpeta node_modules.
-- Datos personales reales.
+- Archivos .env.
+- Credenciales de MongoDB.
+- Contraseñas reales.
+- Cookies de sesión.
+- Hashes de contraseñas.
+- SESSION_SECRET.
+- node_modules.
 
-La aplicación valida los parámetros antes de
-construir las consultas.
+En esta unidad no se implementan JWT, roles,
+permisos por propiedad, recuperación de contraseña,
+protección CSRF ni límites de intentos.
 
-Los operadores utilizados en MongoDB se establecen
-desde el servidor y no desde los parámetros
-recibidos directamente.
+Estas funcionalidades quedan fuera del alcance
+del TP14.
 
-Los errores inesperados utilizan mensajes seguros.
+El proyecto está destinado al aprendizaje
+y a la ejecución local.
 
-No se incorpora autenticación ni autorización,
-ya que no forman parte de la consigna.
+## 27. Conclusión
 
-El proyecto está destinado a fines académicos
-y ejecución local.
-
-## 28. Entrega
-
-Repositorio individual:
-
-tp-13-salas-consultas-web-mongodb
-
-La entrega incluye:
-
-- Código fuente.
-- Vistas EJS.
-- Estilos CSS.
-- Scripts.
-- Archivos de configuración.
-- package.json.
-- package-lock.json.
-- .env.example.
-- .gitignore.
-- README.md.
-
-Las pruebas se documentan mediante procedimientos
-reproducibles y registros de funcionamiento.
-
-## 29. Conclusión
-
-El TP13 incorpora la búsqueda literal por estudiante,
-el filtro exacto por sala, el ordenamiento y la
-paginación desde la interfaz web y la API REST.
-
-La solución comparte los criterios y el servicio
-de búsqueda, protege los caracteres especiales
-y mantiene los parámetros durante la navegación.
-
-Se conserva la arquitectura por capas y las
-funcionalidades desarrolladas en las unidades
+El TP14 incorpora autenticación y sesiones persistentes
+al sistema de reservas desarrollado en las unidades
 anteriores.
+
+Se comparten los servicios de autenticación entre
+la web y la API, se protegen las escrituras mediante
+middleware y se conservan las consultas públicas.
+
+Se mantiene la arquitectura por capas y la
+persistencia de datos mediante MongoDB Atlas.
+
+## 28. Repositorio
+
+<https://github.com/Jjofre8/tp-14-salas-sesiones-mongodb>
